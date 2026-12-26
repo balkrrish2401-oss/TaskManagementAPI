@@ -5,6 +5,7 @@ from fastapi import Depends, Path, APIRouter, HTTPException
 from sqlalchemy.orm import Session
 from models import Task
 from routers.auth import get_current_user
+from routers.tasks import TaskResponse
 
 router = APIRouter(
     prefix= "/admin",
@@ -24,13 +25,13 @@ def admin_dependency(user: user_dependency):
         )
     return user
 
-@router.get("/tasks", status_code=status.HTTP_200_OK)
-async def read_all_tasks(user: Annotated[dict, Depends(admin_dependency)], db: db_dependency):
+@router.get("/tasks", status_code=status.HTTP_200_OK, response_model=list[TaskResponse])
+def read_all_tasks(user: Annotated[dict, Depends(admin_dependency)], db: db_dependency):
 
     return db.query(Task).order_by(Task.id.asc()).all()
 
 @router.delete("/task/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_task_by_id(user: Annotated[dict, Depends(admin_dependency)], db: db_dependency,
+def delete_task_by_id(user: Annotated[dict, Depends(admin_dependency)], db: db_dependency,
                             task_id: int = Path(gt=0)):
 
     task_model = db.query(Task).filter(Task.id == task_id).first()

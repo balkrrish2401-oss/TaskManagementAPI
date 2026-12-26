@@ -22,6 +22,9 @@ router = APIRouter(
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated= 'auto')
 
 SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY not found in .env file")
+
 ALGORITHM = "HS256"
 
 oauth2_bearer = OAuth2PasswordBearer(tokenUrl='auth/token')
@@ -75,7 +78,7 @@ async def get_current_user(token: Annotated[str,Depends(oauth2_bearer)]):
         username: str = payload.get("sub")
         user_id: int = payload.get("id")
         user_role: str = payload.get("role")
-        if username is None or user_id is None:
+        if username is None or user_id is None or user_role is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                                 detail="Could not validate user.")
         return {
@@ -88,7 +91,7 @@ async def get_current_user(token: Annotated[str,Depends(oauth2_bearer)]):
                             detail="Could not validate user.")
 
 @router.post("/", status_code= status.HTTP_201_CREATED, response_model=CreateUserResponse)
-async def create_user_(create_user_request: CreateUserRequest, db: db_dependency):
+def create_user_(create_user_request: CreateUserRequest, db: db_dependency):
     create_user_model = Users(
         email=create_user_request.email,
         username=create_user_request.username,
@@ -111,7 +114,7 @@ async def create_user_(create_user_request: CreateUserRequest, db: db_dependency
     return create_user_model
 
 @router.post("/token", response_model= Token)
-async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,Depends()],
+def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,Depends()],
                                  db: db_dependency):
     user = authenticate_user(form_data.username, form_data.password, db)
     if not user:

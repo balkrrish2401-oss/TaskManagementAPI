@@ -7,6 +7,7 @@ from fastapi import Depends, Path, APIRouter, HTTPException
 from sqlalchemy.orm import Session
 from models import Task
 from routers.auth import get_current_user
+from sqlalchemy.exc import SQLAlchemyError
 
 router = APIRouter(
     prefix = "/tasks",
@@ -32,7 +33,7 @@ class TaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 @router.post("/", status_code= status.HTTP_201_CREATED, response_model=TaskResponse)
-async def create_task(user: user_dependency,db:db_dependency,
+def create_task(user: user_dependency,db:db_dependency,
                       task_request: TaskRequest):
 
     try:
@@ -43,17 +44,17 @@ async def create_task(user: user_dependency,db:db_dependency,
 
         return new_task
 
-    except Exception:
+    except SQLAlchemyError:
         db.rollback()
         raise HTTPException(status_code=500, detail="Something went wrong while creating the task.")
 
 @router.get("/", status_code=status.HTTP_200_OK, response_model=list[TaskResponse])
-async def read_all(user: user_dependency, db:db_dependency):
+def read_all(user: user_dependency, db:db_dependency):
 
     return db.query(Task).order_by(Task.id.asc()).filter(Task.owner_id == user.get("id")).all()
 
 @router.get("/{task_id}", status_code=status.HTTP_200_OK, response_model=TaskResponse)
-async def read_task_by_id(user: user_dependency, db:db_dependency,task_id:int = Path(gt=0)):
+def read_task_by_id(user: user_dependency, db:db_dependency,task_id:int = Path(gt=0)):
 
     task_model = db.query(Task).filter(Task.id == task_id) \
                   .filter(Task.owner_id == user.get("id")).first()
@@ -62,7 +63,7 @@ async def read_task_by_id(user: user_dependency, db:db_dependency,task_id:int = 
     return task_model
 
 @router.put("/{task_id}", status_code= status.HTTP_200_OK, response_model= TaskResponse)
-async def update_task(user: user_dependency, db:db_dependency, task_request: TaskRequest,
+def update_task(user: user_dependency, db:db_dependency, task_request: TaskRequest,
                       task_id: int = Path(gt=0)):
 
     task_model = db.query(Task).filter(Task.id == task_id, Task.owner_id == user.get("id"))\
@@ -79,7 +80,7 @@ async def update_task(user: user_dependency, db:db_dependency, task_request: Tas
     return task_model
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_task_by_id(user: user_dependency,
+def delete_task_by_id(user: user_dependency,
                             db:db_dependency, task_id:int = Path(gt=0)):
 
     task_model = db.query(Task).filter(Task.id == task_id, Task.owner_id == user.get("id"))\

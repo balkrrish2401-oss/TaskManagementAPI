@@ -110,13 +110,15 @@ Replace the placeholders with your PostgreSQL credentials and a securely generat
 
 ### 7. Configure PostgreSQL
 
-Create the PostgreSQL database named `task` and ensure the database connection details in `.env` are correct.
+Create an empty PostgreSQL database named `task` and ensure the database connection details in `.env` are correct.
 
 ### 8. Apply database migrations
 
 ```bash
 alembic upgrade head
 ```
+
+This command creates the database tables and applies all database schema migrations.
 
 ### 9. Start the application
 
@@ -129,6 +131,7 @@ uvicorn main:app --reload
 Visit:
 
 http://127.0.0.1:8000/docs
+
 
 ## Authentication and Authorization
 

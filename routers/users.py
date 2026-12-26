@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
 from starlette import status
 from passlib.context import CryptContext
 from database import get_db
@@ -8,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from models import Users
 from .auth import get_current_user
+from pydantic import BaseModel, Field, ConfigDict
 
 router = APIRouter(
     prefix = "/user",
@@ -25,6 +25,9 @@ class UserResponse(BaseModel):
     role: str
     is_active: bool
 
+    model_config = ConfigDict(from_attributes=True)
+
+
 class UserVerification(BaseModel):
     password: str
     new_password: str = Field(min_length=6)
@@ -34,14 +37,14 @@ user_dependency = Annotated[dict, Depends(get_current_user)]
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated = 'auto')
 
 @router.get("/", status_code=status.HTTP_200_OK, response_model=UserResponse)
-async def get_user(db: db_dependency, user: user_dependency):
+def get_user(db: db_dependency, user: user_dependency):
     user = db.query(Users).filter(Users.id == user.get("id")).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication Failed")
     return user
 
 @router.put("/password", status_code=status.HTTP_204_NO_CONTENT)
-async def update_user_password(user: user_dependency, db: db_dependency,
+def update_user_password(user: user_dependency, db: db_dependency,
                                user_verification: UserVerification):
     user_model = db.query(Users).filter(Users.id == user.get("id")).first()
     if not user_model:
